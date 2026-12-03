@@ -34,7 +34,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <strong>Nimbus</strong>
+          <strong>Nimbus<i class="brand-ver" id="brandVer"></i></strong>
           <span>下载器</span>
         </div>
       </div>
@@ -94,6 +94,7 @@
           <div class="header-text">
             <div class="title-row">
               <h1 id="viewTitle">全部下载</h1>
+              <span class="ver-chip" id="verChip"></span>
               <span class="demo-pill" id="demoPill" hidden>演示数据</span>
             </div>
             <p id="viewSub">正在连接下载引擎…</p>
@@ -226,7 +227,7 @@
         </div>
       </div>
       <label class="field">
-        <span class="field-label">磁盘预分配</span>
+        <span class="field-label has-tip" data-tip="下载前如何占用磁盘空间。不预分配：边下边写，碎片较多；完全预分配：先把整份大小填零写入，机械盘上大文件会卡很久；按需扩展：只把文件长度设为最终大小，不真正占空间；快速预分配：由文件系统秒级预留，需要 ext4 / xfs / btrfs 支持。NAS 建议选快速预分配。">磁盘预分配</span>
         <select name="file-allocation">
           <option value="none">不预分配</option>
           <option value="prealloc">完全预分配</option>

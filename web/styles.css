@@ -175,6 +175,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .brand-text span { font-size: 11px; color: var(--text-3); letter-spacing: 0.06em; }
+.brand-ver {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-3);
+  margin-left: 6px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
 
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
@@ -285,6 +294,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-radius: 99px;
   background: var(--accent-soft);
   color: var(--accent);
+  transform: translateY(1px);
+}
+.ver-chip {
+  display: none;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--surface-sunken);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
   transform: translateY(1px);
 }
 .header p {
@@ -986,7 +1007,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   left: 0;
   z-index: 46;
   width: max-content;
-  max-width: 232px;
+  max-width: min(268px, calc(100vw - 24px));
   padding: 8px 10px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
@@ -1193,6 +1214,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
     min-width: 0;
   }
   .brand-text { display: none; }
+  .ver-chip { display: inline-flex; }
   .nav {
     flex-direction: row;
     gap: 2px;
@@ -1226,7 +1248,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
     text-overflow: ellipsis;
   }
   .nav-item .nav-count { display: none; }
-  .sidebar-foot { display: none; }
+  .sidebar-foot { display: flex; margin-top: 0; flex-direction: row; flex: none; }
+  .storage { display: none; }
+  .foot-actions { gap: 0; }
+  .ghost-btn:first-child { flex: none; padding: 0 8px; }
+  .theme-btn { display: none; }
   .main-inner {
     padding-left: max(18px, env(safe-area-inset-left));
     padding-right: max(18px, env(safe-area-inset-right));

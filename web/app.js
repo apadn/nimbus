@@ -1206,7 +1206,10 @@ function fillSettings(data) {
   // so the toggle maps onto that one value.
   form.elements['no-seed'].checked = String(data['seed-time'] ?? '') === '0';
   syncSeedField();
-  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.2.1`;
+  const text = $('#versionText');
+  text.dataset.aria2 = data.version || '';
+  text.textContent = `aria2 ${data.version || ''} · Nimbus ${data.appVersion || appVersion}`;
+  if (data.appVersion) paintVersion(data.appVersion);
 }
 
 function syncSeedField() {
@@ -1244,13 +1247,35 @@ function autoGrow(el) {
   el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
 }
 
-/* ---------- label tooltip ---------- */
-const TIP_DELAY = 2000;
-let tipTimer = 0;
+/* ---------- version ---------- */
+// Fallback for the demo build (no backend): overwritten by /api/version.
+const APP_VERSION_FALLBACK = '1.2.2';
+let appVersion = APP_VERSION_FALLBACK;
 
+function paintVersion(ver) {
+  if (!ver) return;
+  appVersion = ver;
+  const label = `v${ver}`;
+  const brand = $('#brandVer');
+  if (brand) brand.textContent = label;
+  const chip = $('#verChip');
+  if (chip) chip.textContent = label;
+  const text = $('#versionText');
+  if (text && text.dataset.aria2) text.textContent = `aria2 ${text.dataset.aria2} · Nimbus ${ver}`;
+}
+
+async function loadVersion() {
+  if (DEMO) return paintVersion(APP_VERSION_FALLBACK);
+  try {
+    const data = await api('/api/version');
+    paintVersion(data.version);
+  } catch {
+    paintVersion(APP_VERSION_FALLBACK);
+  }
+}
+
+/* ---------- label tooltip ---------- */
 function hideTip() {
-  clearTimeout(tipTimer);
-  tipTimer = 0;
   const tip = $('#tip');
   if (!tip.classList.contains('is-on')) return;
   tip.classList.remove('is-on');
@@ -1282,8 +1307,7 @@ function bindTips() {
   $$('[data-tip]').forEach((el) => {
     el.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'touch') return;
-      clearTimeout(tipTimer);
-      tipTimer = setTimeout(() => showTip(el), TIP_DELAY);
+      showTip(el);
     });
     el.addEventListener('pointerleave', hideTip);
   });
@@ -1497,6 +1521,7 @@ function bind() {
 }
 
 bind();
+loadVersion();
 if (DEMO) {
   const params = new URLSearchParams(location.search);
   if (params.get('theme')) applyTheme(params.get('theme') === 'dark' ? 'dark' : 'light');

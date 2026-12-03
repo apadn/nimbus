@@ -1,3 +1,4 @@
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -10,6 +11,9 @@ import { fetchState, fetchTask, rpc } from './aria2.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.join(__dirname, '..', 'web');
+const APP_VERSION = JSON.parse(
+  fsSync.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'),
+).version;
 const DOWNLOAD_DIR = path.resolve(process.env.DOWNLOAD_DIR || '/downloads');
 const PORT = Number(process.env.PORT || 8686);
 
@@ -107,6 +111,10 @@ async function systemInfo() {
 }
 
 let aria2Version = null;
+
+app.get('/api/version', (req, res) => {
+  res.json({ version: APP_VERSION, aria2: aria2Version });
+});
 
 app.get('/api/health', wrap(async (req, res) => {
   try {
@@ -339,7 +347,7 @@ app.get('/api/settings', wrap(async (req, res) => {
   const all = await rpc('aria2.getGlobalOption');
   const picked = {};
   for (const key of SETTING_KEYS) picked[key] = all[key] ?? '';
-  res.json({ ...picked, version: aria2Version });
+  res.json({ ...picked, version: aria2Version, appVersion: APP_VERSION });
 }));
 
 app.post('/api/settings', wrap(async (req, res) => {
