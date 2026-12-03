@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <title>Nimbus · 下载器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a84ff'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 16v24m0 0l-9-9m9 9l9-9M20 46h24' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nimbus-theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 7v12m0 0l-5-5m5 5l5-5M9 24h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>Nimbus</strong>
+          <span>下载器</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav" aria-label="任务筛选">
+        <button class="nav-item is-active" data-filter="all">
+          <span class="nav-icon" data-icon="grid"></span>
+          <span class="nav-label">全部</span>
+          <span class="nav-count" data-count="all">0</span>
+        </button>
+        <button class="nav-item" data-filter="active">
+          <span class="nav-icon" data-icon="arrow-down"></span>
+          <span class="nav-label">下载中</span>
+          <span class="nav-count" data-count="active">0</span>
+        </button>
+        <button class="nav-item" data-filter="waiting">
+          <span class="nav-icon" data-icon="clock"></span>
+          <span class="nav-label">等待中</span>
+          <span class="nav-count" data-count="waiting">0</span>
+        </button>
+        <button class="nav-item" data-filter="complete">
+          <span class="nav-icon" data-icon="check"></span>
+          <span class="nav-label">已完成</span>
+          <span class="nav-count" data-count="complete">0</span>
+        </button>
+        <button class="nav-item" data-filter="failed">
+          <span class="nav-icon" data-icon="alert"></span>
+          <span class="nav-label">失败</span>
+          <span class="nav-count" data-count="failed">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="storage">
+          <div class="storage-top">
+            <span class="storage-label">可用空间</span>
+            <span class="storage-value" id="storageValue">—</span>
+          </div>
+          <div class="storage-bar"><i id="storageBar"></i></div>
+          <div class="storage-path" id="storagePath">/downloads</div>
+        </div>
+        <div class="foot-actions">
+          <button class="ghost-btn" id="settingsBtn">
+            <span class="nav-icon" data-icon="gear"></span>
+            <span>设置</span>
+          </button>
+          <button class="ghost-btn theme-btn" id="themeBtn" title="切换外观">
+            <span class="nav-icon" data-icon="moon"></span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-inner">
+        <header class="header">
+          <div class="header-text">
+            <div class="title-row">
+              <h1 id="viewTitle">全部下载</h1>
+              <span class="demo-pill" id="demoPill" hidden>演示数据</span>
+            </div>
+            <p id="viewSub">正在连接下载引擎…</p>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <span class="metric-label">下载</span>
+              <span class="metric-value" id="mDown">0 B/s</span>
+            </div>
+            <div class="metric metric-up">
+              <span class="metric-label">上传</span>
+              <span class="metric-value" id="mUp">0 B/s</span>
+            </div>
+            <svg class="spark" id="spark" viewBox="0 0 168 44" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" class="spark-stop-a"/>
+                  <stop offset="1" class="spark-stop-b"/>
+                </linearGradient>
+              </defs>
+              <path id="sparkArea" fill="url(#sparkFill)" d=""/>
+              <path id="sparkLine" fill="none" d=""/>
+            </svg>
+          </div>
+        </header>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <span class="composer-icon" data-icon="link"></span>
+          <textarea id="urlInput" rows="1" spellcheck="false"
+            placeholder="粘贴链接或磁力链接，回车开始下载"></textarea>
+          <div class="composer-actions">
+            <button type="button" class="icon-btn" id="torrentBtn" title="添加种子文件" aria-label="添加种子文件">
+              <span data-icon="file-plus"></span>
+            </button>
+            <button type="submit" class="primary-btn" id="submitBtn">
+              <span>下载</span>
+            </button>
+          </div>
+          <input type="file" id="torrentInput" accept=".torrent,application/x-bittorrent" hidden />
+        </form>
+
+        <div class="toolbar">
+          <label class="search">
+            <span data-icon="search"></span>
+            <input id="searchInput" type="search" placeholder="搜索任务" spellcheck="false" />
+          </label>
+          <div class="toolbar-actions">
+            <button class="text-btn" id="pauseAll">全部暂停</button>
+            <button class="text-btn" id="resumeAll">全部继续</button>
+            <button class="text-btn" id="purgeBtn">清除记录</button>
+          </div>
+        </div>
+
+        <div class="list" id="list" role="list"></div>
+
+        <div class="empty" id="empty" hidden>
+          <div class="empty-art">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="emptyGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#0a84ff" stop-opacity=".9"/>
+                  <stop offset="1" stop-color="#5e5ce6" stop-opacity=".75"/>
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="46" class="empty-ring"/>
+              <path d="M60 38v30m0 0l-11-11m11 11l11-11M42 80h36" class="empty-stroke" stroke="url(#emptyGrad)"/>
+            </svg>
+          </div>
+          <h2 id="emptyTitle">还没有下载任务</h2>
+          <p id="emptyText">在上方粘贴链接，或把种子文件拖进窗口</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="sheet" id="detailSheet" hidden aria-hidden="true"></aside>
+
+  <aside class="sheet sheet-settings" id="settingsSheet" hidden aria-hidden="true">
+    <div class="sheet-head">
+      <div>
+        <h2>设置</h2>
+        <p class="sheet-sub">全局下载偏好，保存后立即生效</p>
+      </div>
+      <button class="icon-btn" data-close-sheet aria-label="关闭">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <form id="settingsForm" class="sheet-body">
+      <label class="field">
+        <span class="field-label">保存目录</span>
+        <input name="dir" type="text" placeholder="/downloads" />
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">同时下载数</span>
+          <input name="max-concurrent-downloads" type="number" min="1" max="16" />
+        </label>
+        <label class="field">
+          <span class="field-label">单服务器连接数</span>
+          <input name="max-connection-per-server" type="number" min="1" max="16" />
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">下载限速</span>
+          <input name="max-overall-download-limit" type="text" placeholder="0 或 5M" />
+        </label>
+        <label class="field">
+          <span class="field-label">上传限速</span>
+          <input name="max-overall-upload-limit" type="text" placeholder="0 或 1M" />
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">分片数</span>
+          <input name="split" type="number" min="1" max="64" />
+        </label>
+        <label class="field">
+          <span class="field-label">做种比例</span>
+          <input name="seed-ratio" type="text" placeholder="1.0" />
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">磁盘预分配</span>
+        <select name="file-allocation">
+          <option value="none">不预分配</option>
+          <option value="prealloc">完全预分配</option>
+          <option value="trunc">按需扩展</option>
+          <option value="falloc">快速预分配</option>
+        </select>
+      </label>
+      <div class="sheet-foot">
+        <span class="version" id="versionText">aria2</span>
+        <button type="submit" class="primary-btn">保存</button>
+      </div>
+    </form>
+  </aside>
+
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-card">
+      <h3 id="confirmTitle">删除任务</h3>
+      <p id="confirmText">任务记录会被移除。</p>
+      <div class="modal-actions">
+        <button class="text-btn" id="confirmCancel">取消</button>
+        <button class="text-btn danger" id="confirmKeep">仅移除任务</button>
+        <button class="danger-btn" id="confirmDelete">删除任务和文件</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone" hidden>
+    <div class="dropzone-inner">
+      <span data-icon="file-plus"></span>
+      <strong>松手添加种子文件</strong>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
