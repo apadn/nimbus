@@ -1,7 +1,7 @@
 services:
   nimbus:
     build: .
-    image: nimbus:1.0.0
+    image: ghcr.io/apadn/nimbus:latest
     container_name: nimbus
     restart: unless-stopped
     ports:
