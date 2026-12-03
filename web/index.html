@@ -186,32 +186,32 @@
     </div>
     <form id="settingsForm" class="sheet-body">
       <label class="field">
-        <span class="field-label">保存目录</span>
+        <span class="field-label has-tip" data-tip="新任务默认下载到这里，容器内的路径需要已挂载；保存时会自动创建不存在的目录。">保存目录</span>
         <input name="dir" type="text" placeholder="/downloads" />
       </label>
       <div class="field-row">
         <label class="field">
-          <span class="field-label">同时下载数</span>
+          <span class="field-label has-tip" data-tip="最多同时进行的任务数量，其余排队等待。数值过高会分散带宽，NAS 上一般 3–5 就够。">同时下载数</span>
           <input name="max-concurrent-downloads" type="number" min="1" max="16" />
         </label>
         <label class="field">
-          <span class="field-label">单服务器连接数</span>
+          <span class="field-label has-tip" data-tip="对同一个服务器最多开几条连接。多连接能提速，但部分站点会限流或封 IP，上限 16。">单服务器连接数</span>
           <input name="max-connection-per-server" type="number" min="1" max="16" />
         </label>
       </div>
       <div class="field-row">
         <label class="field">
-          <span class="field-label">全局下载限速</span>
+          <span class="field-label has-tip" data-tip="所有任务合计的下载速度上限，支持 0、512K、5M 这类写法，0 表示不限。单个任务还能在详情里再单独收紧。">全局下载限速</span>
           <input name="max-overall-download-limit" type="text" placeholder="0 或 5M" />
         </label>
         <label class="field">
-          <span class="field-label">全局上传限速</span>
+          <span class="field-label has-tip" data-tip="所有任务合计的上传速度上限，做种上传也算在内，0 表示不限。">全局上传限速</span>
           <input name="max-overall-upload-limit" type="text" placeholder="0 或 1M" />
         </label>
       </div>
       <div class="field-row">
         <label class="field">
-          <span class="field-label">分片数</span>
+          <span class="field-label has-tip" data-tip="把文件切成几段并行下载，段数越多越能跑满多连接；服务器不支持分段请求时会自动退回单连接。">分片数</span>
           <input name="split" type="number" min="1" max="64" />
         </label>
         <div class="field">

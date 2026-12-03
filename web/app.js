@@ -1249,7 +1249,7 @@ function autoGrow(el) {
 
 /* ---------- version ---------- */
 // Fallback for the demo build (no backend): overwritten by /api/version.
-const APP_VERSION_FALLBACK = '1.2.2';
+const APP_VERSION_FALLBACK = '1.2.3';
 let appVersion = APP_VERSION_FALLBACK;
 
 function paintVersion(ver) {
@@ -1291,7 +1291,14 @@ function showTip(el) {
   const w = tip.offsetWidth;
   const h = tip.offsetHeight;
   const pad = 12;
-  const left = Math.max(pad, Math.min(anchor.left, window.innerWidth - pad - w));
+  // Keep the bubble inside the panel it belongs to, not just the viewport.
+  const host = el.closest('.sheet, .modal-card');
+  const box = host ? host.getBoundingClientRect() : null;
+  const minLeft = box ? Math.max(pad, box.left + 10) : pad;
+  const maxLeft = box
+    ? Math.min(window.innerWidth - pad - w, box.right - 10 - w)
+    : window.innerWidth - pad - w;
+  const left = maxLeft >= minLeft ? Math.max(minLeft, Math.min(anchor.left, maxLeft)) : minLeft;
   const above = anchor.top - h - 10 >= pad;
   const top = above ? anchor.top - h - 10 : anchor.bottom + 10;
   tip.style.left = `${Math.round(left)}px`;
