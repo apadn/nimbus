@@ -1141,7 +1141,7 @@ function fillSettings(data) {
     const field = form.elements.namedItem(key);
     if (field) field.value = value ?? '';
   }
-  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.1.0`;
+  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.2.0`;
 }
 
 async function saveSettings(event) {

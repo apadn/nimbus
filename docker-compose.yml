@@ -6,10 +6,14 @@ services:
     restart: unless-stopped
     ports:
       - "8686:8686"
+      - "6800:6800"
       - "6881:6881"
       - "6881:6881/udp"
     environment:
       TZ: Asia/Shanghai
+      # RPC 默认监听全部网卡，供局域网设备推送；设为 false 只绑容器回环
+      # 6800 被宿主机其他服务占用时，把上面映射改成 "6801:6800"
+      # ARIA2_RPC_LISTEN_ALL: "false"
       # 下载完成后移动到此目录；留空则原地保留。相对路径相对 /downloads
       # COMPLETED_DIR: /downloads/completed
       # 需要以非 root 身份写入挂载目录时取消注释

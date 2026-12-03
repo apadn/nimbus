@@ -4,7 +4,9 @@ set -e
 PORT="${PORT:-8686}"
 DOWNLOAD_DIR="${DOWNLOAD_DIR:-/downloads}"
 CONFIG_DIR="${CONFIG_DIR:-/config}"
-RPC_LISTEN_ALL="${ARIA2_RPC_LISTEN_ALL:-false}"
+# rpc-listen-all defaults to true so mapped port 6800 is reachable from the LAN;
+# access is still gated by the rpc secret. Set it to false to bind loopback only.
+RPC_LISTEN_ALL="${ARIA2_RPC_LISTEN_ALL:-true}"
 
 mkdir -p "$DOWNLOAD_DIR" "$CONFIG_DIR"
 [ -f "$CONFIG_DIR/aria2.session" ] || : > "$CONFIG_DIR/aria2.session"

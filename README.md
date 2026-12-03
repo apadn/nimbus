@@ -23,7 +23,18 @@ docker compose up -d
 | 端口 | 用途 |
 | --- | --- |
 | 8686 | Web 界面与 API |
+| 6800 | aria2 JSON-RPC，供局域网推送工具直连 |
 | 6881 | BitTorrent（TCP / UDP） |
+
+aria2 RPC 监听全部网卡，靠 `rpc-secret` 鉴权。密钥在首次启动时随机生成并保存在 `/config/aria2.secret`，也可以用 `ARIA2_SECRET` 指定：
+
+```bash
+docker exec nimbus cat /config/aria2.secret
+```
+
+推送工具填：主机 `http://<NAS 地址>`、端口 `6800`、路径 `/jsonrpc`、密钥填上面的值、保存路径 `/downloads`。端口映射在宿主机被占用时改左侧数字即可，例如 `"6801:6800"`。
+
+RPC 只应在局域网内使用，不要映射到公网。
 
 ## 数据卷
 
@@ -40,7 +51,7 @@ docker compose up -d
 | `COMPLETED_DIR` | 空 | 下载完成后移动到此目录，留空则原地保留；相对路径相对 `/downloads` |
 | `PUID` / `PGID` | 空 | 以指定用户身份运行并写入目录 |
 | `ARIA2_SECRET` | 随机生成 | aria2 RPC 密钥，未指定时保存在 `/config/aria2.secret` |
-| `ARIA2_RPC_LISTEN_ALL` | `false` | 允许局域网直接访问 aria2 RPC |
+| `ARIA2_RPC_LISTEN_ALL` | `true` | RPC 监听全部网卡；设为 `false` 只绑容器回环 |
 | `PORT` | `8686` | Web 监听端口 |
 
 ## 完成后自动归档
@@ -59,7 +70,7 @@ environment:
 
 ## 说明
 
-- aria2 RPC 只监听容器内回环地址，宿主机不暴露 6800，浏览器通过服务端接口操作任务。
+- aria2 RPC 监听 6800 全接口，用 `/config/aria2.secret` 里的密钥鉴权；Web 界面通过服务端接口操作任务。
 - 任务状态写入 `/config/aria2.session`，容器重启后自动续传。
 - 对外网开放时请在反向代理层加身份验证。
 
