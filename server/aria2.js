@@ -159,6 +159,12 @@ export async function fetchState() {
 }
 
 export async function fetchTask(gid) {
-  const task = await rpc('aria2.tellStatus', [gid, [...ARIA2_KEYS, 'options']]);
-  return mapTask(task, { withFiles: true });
+  // tellStatus omits runtime limits; getOption is where aria2 exposes them.
+  const [task, options] = await Promise.all([
+    rpc('aria2.tellStatus', [gid, ARIA2_KEYS]),
+    rpc('aria2.getOption', [gid]).catch(() => null),
+  ]);
+  const mapped = mapTask(task, { withFiles: true });
+  mapped.options = { ...(mapped.options || {}), ...(options || {}) };
+  return mapped;
 }

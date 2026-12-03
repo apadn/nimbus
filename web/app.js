@@ -351,6 +351,16 @@ function fmtBytes(bytes, digits) {
 
 const fmtSpeed = (bytes) => (Number(bytes) > 0 ? `${fmtBytes(bytes)}/s` : '0 B/s');
 
+// aria2 reports limits in bytes; show the compact form users typed.
+function fmtLimit(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  if (n >= GB) return `${+(n / GB).toFixed(1)}G`;
+  if (n >= MB) return `${+(n / MB).toFixed(1)}M`;
+  if (n >= 1024) return `${+(n / 1024).toFixed(1)}K`;
+  return String(n);
+}
+
 function fmtEta(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return '—';
   if (seconds < 60) return `${Math.ceil(seconds)} 秒`;
@@ -951,6 +961,7 @@ async function removeTask(task) {
 let detailTimer = null;
 
 function openSheet(el) {
+  clearTimeout(el.hideTimer);
   el.hidden = false;
   el.setAttribute('aria-hidden', 'false');
   const scrim = $('#scrim');
@@ -965,7 +976,8 @@ function openSheet(el) {
 function closeSheetEl(el) {
   el.classList.remove('is-open');
   el.setAttribute('aria-hidden', 'true');
-  setTimeout(() => { el.hidden = true; }, 400);
+  clearTimeout(el.hideTimer);
+  el.hideTimer = setTimeout(() => { el.hidden = true; }, 400);
 }
 
 function closeSheet() {
@@ -1002,6 +1014,14 @@ async function openDetail(gid) {
   detailTimer = setInterval(refreshDetail, 1300);
 }
 
+// The detail pane re-renders on every poll; keep the DOM intact while a field
+// inside it has focus so typing is not interrupted.
+function detailEditing() {
+  const sheet = $('#detailSheet');
+  const el = document.activeElement;
+  return Boolean(el && el !== document.body && sheet.contains(el) && /^(INPUT|TEXTAREA)$/.test(el.tagName));
+}
+
 async function refreshDetail() {
   const gid = state.detailGid;
   if (!gid) return;
@@ -1009,6 +1029,7 @@ async function refreshDetail() {
     const task = state.tasks.find((t) => t.gid === gid);
     if (!task) return closeSheet();
     pushDetailSpeed(task.down);
+    if (detailEditing()) return;
     const sheet = $('#detailSheet');
     const scroll = $('.sheet-body', sheet)?.scrollTop || 0;
     sheet.innerHTML = detailMarkup(task);
@@ -1020,6 +1041,7 @@ async function refreshDetail() {
     const task = await api(`/api/tasks/${gid}`);
     if (state.detailGid !== gid) return;
     pushDetailSpeed(task.down);
+    if (detailEditing()) return;
     const sheet = $('#detailSheet');
     const scroll = $('.sheet-body', sheet)?.scrollTop || 0;
     sheet.innerHTML = detailMarkup(task);
@@ -1034,6 +1056,30 @@ function pushDetailSpeed(speed) {
   if (!Array.isArray(state.detailSpeeds)) state.detailSpeeds = [];
   state.detailSpeeds.push(Number(speed) || 0);
   if (state.detailSpeeds.length > 60) state.detailSpeeds.shift();
+}
+
+async function applyTaskLimit(input) {
+  const gid = state.detailGid;
+  if (!gid) return;
+  const value = input.value.trim() || '0';
+  if (!/^\d+[KMG]?$/i.test(value)) {
+    toast('格式应为数字加 K/M/G，例如 512K、5M', 'err');
+    return refreshDetail();
+  }
+  if (DEMO) {
+    toast('演示模式：限速未写入', 'ok');
+    return;
+  }
+  try {
+    await api(`/api/tasks/${gid}/options`, {
+      method: 'POST',
+      body: { options: { [input.dataset.limit]: value } },
+    });
+    toast('限速已更新', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  refreshDetail();
 }
 
 function chartMarkup() {
@@ -1057,6 +1103,15 @@ function detailMarkup(t, loading = false) {
   const shownFiles = files.slice(0, 200);
 
   const statCell = (label, value) => `<div class="stat-cell"><span>${label}</span><span title="${esc(value)}">${esc(value)}</span></div>`;
+
+  const limits = t.options || {};
+  const canLimit = ['active', 'waiting', 'paused'].includes(t.status);
+  const limitField = (key, label) =>
+    `<label class="limit-field"><span>${label}</span><input data-limit="${key}" value="${esc(fmtLimit(limits[key]))}" placeholder="0" inputmode="decimal" spellcheck="false" aria-label="本任务${label}限速" /></label>`;
+  const limitHtml = canLimit
+    ? `<div class="section-label"><span>本任务限速</span><span>0 表示不限</span></div>
+       <div class="limit-row">${limitField('max-download-limit', '下载')}${limitField('max-upload-limit', '上传')}</div>`
+    : '';
 
   const filesHtml = shownFiles.length
     ? `<div class="section-label"><span>文件</span><span>${files.length} 个</span></div>
@@ -1098,6 +1153,7 @@ function detailMarkup(t, loading = false) {
       ${statCell(t.isTorrent ? '做种 / 连接' : '连接数', t.isTorrent ? `${t.seeders} / ${t.connections}` : String(t.connections))}
       ${statCell('剩余时间', t.eta ? fmtEta(t.eta) : '—')}
     </div>
+      ${limitHtml}
       ${chartMarkup()}
       ${filesHtml}
       <div class="section-label"><span>保存位置</span><span>${t.completeDir ? '已归档' : t.isTorrent ? 'BitTorrent' : 'HTTP / FTP'}</span></div>
@@ -1110,6 +1166,10 @@ function detailMarkup(t, loading = false) {
 }
 
 /* ---------- settings ---------- */
+// aria2 stops seeding when seed-time is 0. With seeding allowed we send a very
+// large value (about 100 年) so --seed-ratio stays the only stopping condition.
+const SEED_TIME_UNLIMITED = '52560000';
+
 async function openSettings() {
   const sheet = $('#settingsSheet');
   openSheet(sheet);
@@ -1122,6 +1182,7 @@ async function openSettings() {
       'max-overall-upload-limit': '0',
       split: '16',
       'seed-ratio': '1.0',
+      'seed-time': SEED_TIME_UNLIMITED,
       'file-allocation': 'none',
       version: '1.37.0',
     });
@@ -1141,7 +1202,17 @@ function fillSettings(data) {
     const field = form.elements.namedItem(key);
     if (field) field.value = value ?? '';
   }
-  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.2.0`;
+  // aria2 has no "do not seed" switch: seed-time=0 disables seeding outright,
+  // so the toggle maps onto that one value.
+  form.elements['no-seed'].checked = String(data['seed-time'] ?? '') === '0';
+  syncSeedField();
+  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.2.1`;
+}
+
+function syncSeedField() {
+  const form = $('#settingsForm');
+  const off = form.elements['no-seed'].checked;
+  form.elements['seed-ratio'].disabled = off;
 }
 
 async function saveSettings(event) {
@@ -1149,8 +1220,9 @@ async function saveSettings(event) {
   const form = event.currentTarget;
   const payload = {};
   for (const field of form.elements) {
-    if (field.name) payload[field.name] = field.value.trim();
+    if (field.name && field.name !== 'no-seed') payload[field.name] = field.value.trim();
   }
+  payload['seed-time'] = form.elements['no-seed'].checked ? '0' : SEED_TIME_UNLIMITED;
   if (DEMO) {
     toast('演示模式：设置未写入', 'ok');
     closeSheet();
@@ -1170,6 +1242,57 @@ async function saveSettings(event) {
 function autoGrow(el) {
   el.style.height = 'auto';
   el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+}
+
+/* ---------- label tooltip ---------- */
+const TIP_DELAY = 2000;
+let tipTimer = 0;
+
+function hideTip() {
+  clearTimeout(tipTimer);
+  tipTimer = 0;
+  const tip = $('#tip');
+  if (!tip.classList.contains('is-on')) return;
+  tip.classList.remove('is-on');
+  tip.setAttribute('aria-hidden', 'true');
+}
+
+function showTip(el) {
+  const text = el.dataset.tip;
+  const tip = $('#tip');
+  if (!text || !el.isConnected) return;
+  tip.textContent = text;
+  const anchor = el.getBoundingClientRect();
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const pad = 12;
+  const left = Math.max(pad, Math.min(anchor.left, window.innerWidth - pad - w));
+  const above = anchor.top - h - 10 >= pad;
+  const top = above ? anchor.top - h - 10 : anchor.bottom + 10;
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+  tip.style.setProperty('--arrow-x', `${Math.round(Math.min(Math.max(anchor.left - left + 9, 14), w - 24))}px`);
+  tip.classList.toggle('is-above', above);
+  tip.classList.toggle('is-below', !above);
+  tip.classList.add('is-on');
+  tip.setAttribute('aria-hidden', 'false');
+}
+
+function bindTips() {
+  $$('[data-tip]').forEach((el) => {
+    el.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => showTip(el), TIP_DELAY);
+    });
+    el.addEventListener('pointerleave', hideTip);
+  });
+  window.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', hideTip);
+  document.addEventListener('pointerdown', hideTip, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hideTip();
+  }, true);
 }
 
 /* ---------- boot ---------- */
@@ -1289,12 +1412,27 @@ function bind() {
     else if (action === 'remove') removeTask(task);
   });
 
+  const limitInput = (event) => event.target.closest('input[data-limit]');
+  $('#detailSheet').addEventListener('change', (event) => {
+    const input = limitInput(event);
+    if (input) applyTaskLimit(input);
+  });
+  $('#detailSheet').addEventListener('keydown', (event) => {
+    const input = limitInput(event);
+    if (input && event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    }
+  });
+
   $('#scrim').addEventListener('click', closeSheet);
   $('#settingsBtn').addEventListener('click', openSettings);
   $('#settingsSheet').addEventListener('click', (event) => {
     if (event.target.closest('[data-close-sheet]')) closeSheet();
   });
   $('#settingsForm').addEventListener('submit', saveSettings);
+  $('#settingsForm').elements['no-seed'].addEventListener('change', syncSeedField);
+  bindTips();
 
   $('#themeBtn').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

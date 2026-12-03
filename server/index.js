@@ -54,6 +54,7 @@ const SETTING_KEYS = new Set([
   'max-overall-download-limit',
   'max-overall-upload-limit',
   'seed-ratio',
+  'seed-time',
   'file-allocation',
   'max-connection-per-server',
   'split',
@@ -62,6 +63,9 @@ const SETTING_KEYS = new Set([
   'follow-torrent',
   'disk-cache',
 ]);
+
+// aria2.changeOption only accepts these on active/waiting/paused downloads.
+const TASK_LIMIT_KEYS = new Set(['max-download-limit', 'max-upload-limit']);
 
 const app = express();
 app.disable('x-powered-by');
@@ -182,6 +186,43 @@ app.post('/api/tasks/unpause-all', wrap(async (req, res) => {
 
 app.post('/api/tasks/purge', wrap(async (req, res) => {
   res.json({ ok: true, result: await rpc('aria2.purgeDownloadResult') });
+}));
+
+// Per-download speed caps. Registered before /api/tasks/:gid/:action so the
+// literal "options" segment wins over the action matcher.
+app.post('/api/tasks/:gid/options', wrap(async (req, res) => {
+  const gid = assertGid(req.params.gid);
+  const input = req.body?.options || {};
+  const options = {};
+
+  for (const [key, value] of Object.entries(input)) {
+    if (!TASK_LIMIT_KEYS.has(key)) continue;
+    const str = String(value ?? '').trim() || '0';
+    if (!/^\d+[KMG]?$/i.test(str)) {
+      const err = new Error('速度限制格式应为数字加 K/M/G，例如 512K、5M');
+      err.status = 400;
+      throw err;
+    }
+    options[key] = str;
+  }
+
+  if (!Object.keys(options).length) {
+    const err = new Error('没有可修改的选项');
+    err.status = 400;
+    throw err;
+  }
+
+  try {
+    await rpc('aria2.changeOption', [gid, options]);
+  } catch (err) {
+    if (err.code === 1) {
+      const fail = new Error('任务已结束，无法再修改限速');
+      fail.status = 400;
+      throw fail;
+    }
+    throw err;
+  }
+  res.json({ ok: true, options });
 }));
 
 app.post('/api/tasks/:gid/:action', wrap(async (req, res) => {
@@ -316,6 +357,11 @@ app.post('/api/settings', wrap(async (req, res) => {
     }
     if (/(limit)$/.test(key) && !/^\d+[KMG]?$/i.test(str)) {
       const err = new Error('速度限制格式应为数字加 K/M/G，例如 512K、5M');
+      err.status = 400;
+      throw err;
+    }
+    if (key === 'seed-time' && !/^\d+(\.\d+)?$/.test(str)) {
+      const err = new Error('做种时长格式不正确');
       err.status = 400;
       throw err;
     }

@@ -200,11 +200,11 @@
       </div>
       <div class="field-row">
         <label class="field">
-          <span class="field-label">下载限速</span>
+          <span class="field-label">全局下载限速</span>
           <input name="max-overall-download-limit" type="text" placeholder="0 或 5M" />
         </label>
         <label class="field">
-          <span class="field-label">上传限速</span>
+          <span class="field-label">全局上传限速</span>
           <input name="max-overall-upload-limit" type="text" placeholder="0 或 1M" />
         </label>
       </div>
@@ -213,10 +213,17 @@
           <span class="field-label">分片数</span>
           <input name="split" type="number" min="1" max="64" />
         </label>
-        <label class="field">
-          <span class="field-label">做种比例</span>
-          <input name="seed-ratio" type="text" placeholder="1.0" />
-        </label>
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label has-tip" for="seedRatio" data-tip="下载完成后继续做种，直到上传量与下载量之比达到这个数值。1.0 表示传回等量数据后停止；0 表示不限比例，一直做种。">做种比例</label>
+            <label class="switch" data-tip="开启后下载完成立即停止做种，比例数值不再生效。对之后添加的任务生效。">
+              <input type="checkbox" name="no-seed" />
+              <i></i>
+              <span>不做种</span>
+            </label>
+          </div>
+          <input id="seedRatio" name="seed-ratio" type="text" placeholder="1.0" />
+        </div>
       </div>
       <label class="field">
         <span class="field-label">磁盘预分配</span>
@@ -252,6 +259,8 @@
       <strong>松手添加种子文件</strong>
     </div>
   </div>
+
+  <div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
