@@ -10,6 +10,8 @@ services:
       - "6881:6881/udp"
     environment:
       TZ: Asia/Shanghai
+      # 下载完成后移动到此目录；留空则原地保留。相对路径相对 /downloads
+      # COMPLETED_DIR: /downloads/completed
       # 需要以非 root 身份写入挂载目录时取消注释
       # PUID: 1000
       # PGID: 1000

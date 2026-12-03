@@ -37,10 +37,25 @@ docker compose up -d
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `TZ` | `Asia/Shanghai` | 时区 |
+| `COMPLETED_DIR` | 空 | 下载完成后移动到此目录，留空则原地保留；相对路径相对 `/downloads` |
 | `PUID` / `PGID` | 空 | 以指定用户身份运行并写入目录 |
 | `ARIA2_SECRET` | 随机生成 | aria2 RPC 密钥，未指定时保存在 `/config/aria2.secret` |
 | `ARIA2_RPC_LISTEN_ALL` | `false` | 允许局域网直接访问 aria2 RPC |
 | `PORT` | `8686` | Web 监听端口 |
+
+## 完成后自动归档
+
+设置 `COMPLETED_DIR` 后，任务下载完成时 aria2 的完成钩子会把文件移动到该目录：单文件移动文件本身，多文件种子移动整个目录；存在同名项时追加 ` (1)`、` (2)` 后缀。
+
+```yaml
+environment:
+  COMPLETED_DIR: /downloads/completed
+```
+
+相对路径相对 `/downloads`，例如 `COMPLETED_DIR=completed` 等价于 `/downloads/completed`。目录不存在会自动创建。
+
+磁力链接的元数据阶段不触发移动，只有真正的文件下载完成后才归档。做种中的任务移动后原有做种会中断，需要保种时不要开启该功能。
+
 
 ## 说明
 

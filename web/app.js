@@ -1100,8 +1100,8 @@ function detailMarkup(t, loading = false) {
     </div>
       ${chartMarkup()}
       ${filesHtml}
-      <div class="section-label"><span>保存位置</span><span>${t.isTorrent ? 'BitTorrent' : 'HTTP / FTP'}</span></div>
-      <div class="path-text">${esc(t.dir || '—')}</div>
+      <div class="section-label"><span>保存位置</span><span>${t.completeDir ? '已归档' : t.isTorrent ? 'BitTorrent' : 'HTTP / FTP'}</span></div>
+      <div class="path-text">${esc(t.completeDir || t.dir || '—')}</div>
     </div>
     <div class="detail-footer">
       <div class="detail-actions">${actions.join('')}</div>
@@ -1141,7 +1141,7 @@ function fillSettings(data) {
     const field = form.elements.namedItem(key);
     if (field) field.value = value ?? '';
   }
-  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.0.0`;
+  $('#versionText').textContent = `aria2 ${data.version || ''} · Nimbus 1.1.0`;
 }
 
 async function saveSettings(event) {

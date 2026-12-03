@@ -19,8 +19,9 @@ COPY package.json ./
 COPY server ./server
 COPY web ./web
 COPY docker/aria2.conf.tpl /etc/aria2/aria2.conf.tpl
+COPY docker/on-complete.cjs /usr/local/bin/on-complete.cjs
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/on-complete.cjs \
  && mkdir -p /downloads /config
 
 EXPOSE 8686 6881 6881/udp

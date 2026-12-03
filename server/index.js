@@ -13,6 +13,26 @@ const WEB_DIR = path.join(__dirname, '..', 'web');
 const DOWNLOAD_DIR = path.resolve(process.env.DOWNLOAD_DIR || '/downloads');
 const PORT = Number(process.env.PORT || 8686);
 
+// Where the aria2 completion hook moves finished downloads. Relative paths
+// resolve against DOWNLOAD_DIR, matching entrypoint.sh.
+const COMPLETED_DIR = (() => {
+  const raw = String(process.env.COMPLETED_DIR || '').trim();
+  if (!raw) return null;
+  const target = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(DOWNLOAD_DIR, raw);
+  return target === DOWNLOAD_DIR ? null : target;
+})();
+
+// Finished tasks report their new location so the UI shows the real path.
+function withCompletedLocation(task) {
+  if (!COMPLETED_DIR || task.status !== 'complete') return task;
+  const rel = path.relative(DOWNLOAD_DIR, path.resolve(task.dir || DOWNLOAD_DIR));
+  const location =
+    rel && !rel.startsWith('..') && !path.isAbsolute(rel)
+      ? path.join(COMPLETED_DIR, rel)
+      : COMPLETED_DIR;
+  return { ...task, completeDir: location };
+}
+
 const ADD_OPTION_KEYS = new Set([
   'out',
   'dir',
@@ -95,12 +115,17 @@ app.get('/api/health', wrap(async (req, res) => {
 
 app.get('/api/state', wrap(async (req, res) => {
   const [state, system] = await Promise.all([fetchState(), systemInfo()]);
-  res.json({ ...state, system, version: aria2Version });
+  res.json({
+    ...state,
+    tasks: state.tasks.map(withCompletedLocation),
+    system,
+    version: aria2Version,
+  });
 }));
 
 app.get('/api/tasks/:gid', wrap(async (req, res) => {
   const task = await fetchTask(assertGid(req.params.gid));
-  res.json(task);
+  res.json(withCompletedLocation(task));
 }));
 
 app.post('/api/tasks', wrap(async (req, res) => {
@@ -224,13 +249,31 @@ app.post('/api/tasks/:gid/:action', wrap(async (req, res) => {
 
 async function deleteTaskFiles(task) {
   const roots = [DOWNLOAD_DIR, path.resolve(task.dir || DOWNLOAD_DIR)];
+  if (COMPLETED_DIR) roots.push(COMPLETED_DIR);
   const inside = (target) =>
     roots.some((root) => target === root || target.startsWith(root + path.sep));
 
+  // Finished files may have been moved by the completion hook; map the
+  // original path into COMPLETED_DIR so nothing is left behind.
+  const relocated = (target) => {
+    if (!COMPLETED_DIR) return null;
+    const rel = path.relative(DOWNLOAD_DIR, target);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+    const alt = path.join(COMPLETED_DIR, rel);
+    return alt === target ? null : alt;
+  };
+
+  const targets = new Set();
   for (const file of task.files) {
     const target = path.resolve(file.path);
     if (!inside(target)) continue;
     if (file.path === task.dir || target === path.resolve(task.dir)) continue;
+    targets.add(target);
+    const alt = relocated(target);
+    if (alt) targets.add(alt);
+  }
+
+  for (const target of targets) {
     try {
       await fs.rm(target, { force: true });
       await fs.rm(`${target}.aria2`, { force: true });
@@ -240,7 +283,7 @@ async function deleteTaskFiles(task) {
   }
 
   // drop now-empty directories created by multi-file torrents
-  const dirs = new Set(task.files.map((f) => path.dirname(path.resolve(f.path))));
+  const dirs = new Set([...targets].map((target) => path.dirname(target)));
   for (const dir of dirs) {
     if (!inside(dir) || roots.includes(dir)) continue;
     try {

@@ -15,6 +15,7 @@ auto-save-interval=30
 continue=true
 file-allocation=none
 disk-cache=64M
+on-download-complete=__ON_COMPLETE__
 
 # http / ftp
 max-concurrent-downloads=5

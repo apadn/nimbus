@@ -9,6 +9,23 @@ RPC_LISTEN_ALL="${ARIA2_RPC_LISTEN_ALL:-false}"
 mkdir -p "$DOWNLOAD_DIR" "$CONFIG_DIR"
 [ -f "$CONFIG_DIR/aria2.session" ] || : > "$CONFIG_DIR/aria2.session"
 
+# Finished downloads are moved here when COMPLETED_DIR is set.
+# Relative paths are resolved against DOWNLOAD_DIR.
+COMPLETED_DIR_RAW="${COMPLETED_DIR:-}"
+if [ -n "$COMPLETED_DIR_RAW" ]; then
+  case "$COMPLETED_DIR_RAW" in
+    /*) COMPLETED_DIR="$COMPLETED_DIR_RAW" ;;
+    *) COMPLETED_DIR="$DOWNLOAD_DIR/$COMPLETED_DIR_RAW" ;;
+  esac
+  mkdir -p "$COMPLETED_DIR"
+  ON_COMPLETE=/usr/local/bin/on-complete.cjs
+  echo "finished downloads move to $COMPLETED_DIR"
+else
+  COMPLETED_DIR=""
+  ON_COMPLETE=""
+fi
+export COMPLETED_DIR
+
 # Aria2 RPC secret: env wins, otherwise generate once and persist.
 if [ -n "$ARIA2_SECRET" ]; then
   SECRET="$ARIA2_SECRET"
@@ -24,13 +41,18 @@ sed -e "s|__SECRET__|$SECRET|g" \
     -e "s|__DOWNLOAD_DIR__|$DOWNLOAD_DIR|g" \
     -e "s|__CONFIG_DIR__|$CONFIG_DIR|g" \
     -e "s|__RPC_LISTEN_ALL__|$RPC_LISTEN_ALL|g" \
+    -e "s|__ON_COMPLETE__|$ON_COMPLETE|g" \
     /etc/aria2/aria2.conf.tpl > "$CONFIG_DIR/aria2.conf"
+
+# drop the hook line entirely when the feature is off
+[ -n "$ON_COMPLETE" ] || sed -i '/^on-download-complete=$/d' "$CONFIG_DIR/aria2.conf"
 
 RUNAS=""
 if [ -n "$PUID" ] && [ -n "$PGID" ]; then
   addgroup -g "$PGID" -S media 2>/dev/null || true
   adduser -u "$PUID" -G media -S -H -s /sbin/nologin media 2>/dev/null || true
   chown -R "$PUID:$PGID" "$DOWNLOAD_DIR" "$CONFIG_DIR"
+  [ -z "$COMPLETED_DIR" ] || chown -R "$PUID:$PGID" "$COMPLETED_DIR"
   RUNAS="su-exec $PUID:$PGID"
 fi
 
