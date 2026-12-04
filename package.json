@@ -2,6 +2,7 @@
   "name": "nimbus",
   "version": "1.2.3",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "aria2 downloader with a minimal Apple-style web UI",
   "main": "server/index.js",
