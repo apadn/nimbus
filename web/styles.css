@@ -749,6 +749,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   scrollbar-width: thin;
   scrollbar-color: var(--hairline-strong) transparent;
 }
+.sheet-body > * { flex: none; }
 
 .detail-head { align-items: center; padding-bottom: 16px; }
 .detail-head .thumb { width: 46px; height: 46px; border-radius: 14px; }

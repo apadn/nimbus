@@ -1249,7 +1249,7 @@ function autoGrow(el) {
 
 /* ---------- version ---------- */
 // Fallback for the demo build (no backend): overwritten by /api/version.
-const APP_VERSION_FALLBACK = '1.2.3';
+const APP_VERSION_FALLBACK = '1.2.4';
 let appVersion = APP_VERSION_FALLBACK;
 
 function paintVersion(ver) {
