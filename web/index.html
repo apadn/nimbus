@@ -201,11 +201,11 @@
       </div>
       <div class="field-row">
         <label class="field">
-          <span class="field-label has-tip" data-tip="所有任务合计的下载速度上限，支持 0、512K、5M 这类写法，0 表示不限。单个任务还能在详情里再单独收紧。">全局下载限速</span>
+          <span class="field-label has-tip" data-tip="所有任务合计的下载速度上限。可写 512K、5M 这类值：数字后跟 K / M / G 即为单位（1K = 1024 字节/秒），只写数字按字节/秒算，0 表示不限。单个任务还能在详情里单独收紧。">全局下载限速</span>
           <input name="max-overall-download-limit" type="text" placeholder="0 或 5M" />
         </label>
         <label class="field">
-          <span class="field-label has-tip" data-tip="所有任务合计的上传速度上限，做种上传也算在内，0 表示不限。">全局上传限速</span>
+          <span class="field-label has-tip" data-tip="所有任务合计的上传速度上限，做种上传也算在内。可写 512K、5M 这类值：数字后跟 K / M / G 即为单位（1K = 1024 字节/秒），只写数字按字节/秒算，0 表示不限。">全局上传限速</span>
           <input name="max-overall-upload-limit" type="text" placeholder="0 或 1M" />
         </label>
       </div>

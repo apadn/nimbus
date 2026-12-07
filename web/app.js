@@ -55,6 +55,7 @@ const state = {
 
 /* ---------- demo mode (?demo=1) ---------- */
 const DEMO = new URLSearchParams(location.search).has('demo');
+const KB = 1024;
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
@@ -351,13 +352,14 @@ function fmtBytes(bytes, digits) {
 
 const fmtSpeed = (bytes) => (Number(bytes) > 0 ? `${fmtBytes(bytes)}/s` : '0 B/s');
 
-// aria2 reports limits in bytes; show the compact form users typed.
+// aria2 reports limits in bytes; show the compact form users typed when it is exact,
+// otherwise leave the raw byte count alone so the number never changes under the user.
 function fmtLimit(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return '0';
-  if (n >= GB) return `${+(n / GB).toFixed(1)}G`;
-  if (n >= MB) return `${+(n / MB).toFixed(1)}M`;
-  if (n >= 1024) return `${+(n / 1024).toFixed(1)}K`;
+  for (const [unit, size] of [['G', GB], ['M', MB], ['K', KB]]) {
+    if (n >= size && n % size === 0) return `${n / size}${unit}`;
+  }
   return String(n);
 }
 
@@ -1200,7 +1202,8 @@ function fillSettings(data) {
   const form = $('#settingsForm');
   for (const [key, value] of Object.entries(data)) {
     const field = form.elements.namedItem(key);
-    if (field) field.value = value ?? '';
+    if (!field) continue;
+    field.value = /limit$/.test(key) ? fmtLimit(value) : (value ?? '');
   }
   // aria2 has no "do not seed" switch: seed-time=0 disables seeding outright,
   // so the toggle maps onto that one value.
@@ -1249,7 +1252,7 @@ function autoGrow(el) {
 
 /* ---------- version ---------- */
 // Fallback for the demo build (no backend): overwritten by /api/version.
-const APP_VERSION_FALLBACK = '1.2.4';
+const APP_VERSION_FALLBACK = '1.2.5';
 let appVersion = APP_VERSION_FALLBACK;
 
 function paintVersion(ver) {
