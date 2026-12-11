@@ -1184,7 +1184,7 @@ async function openSettings() {
       'max-overall-upload-limit': '0',
       split: '16',
       'seed-ratio': '1.0',
-      'seed-time': SEED_TIME_UNLIMITED,
+      'seed-time': '0',
       'file-allocation': 'none',
       version: '1.37.0',
     });
