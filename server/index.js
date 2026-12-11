@@ -140,6 +140,22 @@ app.get('/api/tasks/:gid', wrap(async (req, res) => {
   res.json(withCompletedLocation(task));
 }));
 
+// aria2 snapshots a BT task's seed options when it is added, so changing the
+// global option later never stops a task that is already seeding. Stamp the
+// current policy onto every new task to keep "no seeding" reliable, including
+// after a session restore.
+async function stampSeedPolicy(options) {
+  if (options['seed-time'] !== undefined) return options;
+  const global = await rpc('aria2.getGlobalOption');
+  const seedTime = String(global['seed-time'] ?? '').trim() || '0';
+  const seedRatio = String(global['seed-ratio'] ?? '').trim();
+  return {
+    ...options,
+    'seed-time': seedTime,
+    ...(seedRatio ? { 'seed-ratio': seedRatio } : {}),
+  };
+}
+
 app.post('/api/tasks', wrap(async (req, res) => {
   const raw = req.body?.urls;
   const urls = (Array.isArray(raw) ? raw : [raw])
@@ -158,7 +174,7 @@ app.post('/api/tasks', wrap(async (req, res) => {
     throw err;
   }
 
-  const options = cleanOptions(req.body?.options);
+  const options = await stampSeedPolicy(cleanOptions(req.body?.options));
   const gids = [];
   for (const url of urls) {
     if (!/^(https?|ftp|magnet):/i.test(url)) {
@@ -179,7 +195,7 @@ app.post('/api/tasks/torrent', wrap(async (req, res) => {
     err.status = 400;
     throw err;
   }
-  const options = cleanOptions(req.body?.options);
+  const options = await stampSeedPolicy(cleanOptions(req.body?.options));
   const gid = await rpc('aria2.addTorrent', [torrent, [], options]);
   res.json({ ok: true, gids: [gid] });
 }));
