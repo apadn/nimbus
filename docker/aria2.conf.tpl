@@ -4,7 +4,7 @@ enable-rpc=true
 rpc-listen-all=__RPC_LISTEN_ALL__
 rpc-listen-port=6800
 rpc-secret=__SECRET__
-rpc-allow-origin-all=false
+rpc-allow-origin-all=true
 
 # paths
 dir=__DOWNLOAD_DIR__

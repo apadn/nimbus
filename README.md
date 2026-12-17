@@ -35,7 +35,7 @@ docker exec nimbus cat /config/aria2.secret
 
 推送工具填：主机 `http://<NAS 地址>`、端口 `6800`、路径 `/jsonrpc`、密钥填上面的值、保存路径 `/downloads`。端口映射在宿主机被占用时改左侧数字即可，例如 `"6801:6800"`。
 
-RPC 只应在局域网内使用，不要映射到公网。
+RPC 只应在局域网内使用，不要映射到公网。已开启 `rpc-allow-origin-all`，OpenList 等网页端工具可直接推送。
 
 ## 数据卷
 
